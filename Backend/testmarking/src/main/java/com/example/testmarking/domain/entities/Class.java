@@ -38,10 +38,6 @@ public class Class {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
-    /** Key of the cover image in your storage (MinIO). Optional. */
-    @Column(name = "cover_image_key", length = 500)
-    private String coverImageKey;
-
     @Column(name = "class_join_code", unique = true)
     private String classJoinCode;
 

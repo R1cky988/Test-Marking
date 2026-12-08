@@ -8,8 +8,8 @@ import java.util.*;
  *
  *  - time per question (exam without open book): the working time is shared out by difficulty, easy : medium : hard = 1 : 2 : 3
  *  - the student's deadline: his start plus the working time, never later than the end of the exam
- *  - leaving the exam screen: ignored with open book; otherwise "FLAG" = he may go on, "LOCK" = the exam is locked until the teacher unlocks it; either way the leave is a violation (0 points)
- *    (0 points, the teacher can undo it), "LOCK" = the exam is locked until the teacher unlocks it
+ *  - leaving the exam screen: ignored with open book; otherwise "FLAG" = he may go on, "LOCK" = the exam is locked until the teacher unlocks it; either way the leave is a violation (the paper keeps its marks; the teacher clears it or takes points off)
+ *    "LOCK" = the exam is locked until the teacher unlocks it
  */
 final class OnlineExamRules {
     private OnlineExamRules() {}
@@ -119,6 +119,41 @@ final class OnlineExamRules {
                 // a damaged entry is dropped
             }
         }
+        return out;
+    }
+
+    // ─── where the student left the exam screen ──────────────────
+
+    /** {3=1, 7=2} -> "3:1;7:2" (non-positive counts are left out). */
+    static String encodeLeft(Map<Integer, Integer> left) {
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<Integer, Integer> e : new TreeMap<>(left).entrySet()) {
+            if (e.getKey() == null || e.getKey() < 1 || e.getValue() == null || e.getValue() < 1) continue;
+            if (sb.length() > 0) sb.append(';');
+            sb.append(e.getKey()).append(':').append(e.getValue());
+        }
+        return sb.toString();
+    }
+
+    static Map<Integer, Integer> decodeLeft(String text) {
+        Map<Integer, Integer> out = new TreeMap<>();
+        if (text == null || text.isBlank()) return out;
+        for (String part : text.split(";")) {
+            int colon = part.indexOf(':');
+            if (colon <= 0) continue;
+            try {
+                out.put(Integer.parseInt(part.substring(0, colon).trim()), Integer.parseInt(part.substring(colon + 1).trim()));
+            } catch (NumberFormatException ignored) {
+                // a damaged entry is dropped
+            }
+        }
+        return out;
+    }
+
+    /** The phone sends its whole list every time, so the bigger count of each question wins (a retry changes nothing). */
+    static Map<Integer, Integer> mergeLeft(Map<Integer, Integer> stored, Map<Integer, Integer> sent) {
+        Map<Integer, Integer> out = new TreeMap<>(stored);
+        for (Map.Entry<Integer, Integer> e : sent.entrySet()) out.merge(e.getKey(), e.getValue(), Math::max);
         return out;
     }
 

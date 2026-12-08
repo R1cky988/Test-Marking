@@ -48,7 +48,7 @@ public class QuestionImp {
     @Transactional(readOnly = true)
     public QuestionListResponse list(User me, UUID bankId, Integer page, Integer limit, String search,
                                      String difficulty, String type) {
-        QuestionBank bank = bankService.requireOwned(me, bankId);
+        QuestionBank bank = bankService.requireReadable(me, bankId);
         int p = page == null || page < 1 ? 1 : page;
         int l = limit == null || limit < 1 ? 10 : Math.min(limit, MAX_LIMIT);
         boolean hasDifficulty = difficulty != null && !difficulty.isBlank() && !difficulty.equalsIgnoreCase("all");

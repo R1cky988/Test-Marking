@@ -14,9 +14,8 @@ import java.util.Set;
 import static com.example.testmarking.template.TemplateConstants.*;
 
 /**
- * Port of TemplatesService.normalizeGridConfig / normalizeFixedZones, working directly on the
- * request body as a Map (no DTO classes). It also does the validation that the NestJS DTOs did
- * (class-validator), collecting every problem into one 400 response.
+ * Normalises the grid config and the fixed zones, working directly on the request body as a Map
+ * (no DTO classes). It also validates the input, collecting every problem into one 400 response.
  *
  * Whatever the client sends, the stored config always has: the 12 fixed markers, locked
  * zone boxes for a 2- or 4-zone layout, fixed info-zone fields in a fixed order, and only

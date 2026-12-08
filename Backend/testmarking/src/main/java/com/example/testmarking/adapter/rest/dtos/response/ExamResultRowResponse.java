@@ -29,6 +29,10 @@ public record ExamResultRowResponse(
         /** ONLINE: when the phone's answers reached the server */
         @JsonProperty("synced_at") OffsetDateTime syncedAt,
         /** ONLINE: when the student handed in, by the phone's clock (differs from synced_at when he was offline) */
-        @JsonProperty("client_submitted_at") OffsetDateTime clientSubmittedAt
+        @JsonProperty("client_submitted_at") OffsetDateTime clientSubmittedAt,
+        /** the marks before the teacher took points off (equals total_score when none were) */
+        @JsonProperty("raw_score") BigDecimal rawScore,
+        /** points the teacher took off for a violation, 0 when none */
+        @JsonProperty("penalty_points") BigDecimal penaltyPoints
 ) {
 }

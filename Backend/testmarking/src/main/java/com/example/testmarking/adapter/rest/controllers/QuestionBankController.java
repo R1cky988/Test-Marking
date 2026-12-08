@@ -1,6 +1,7 @@
 package com.example.testmarking.adapter.rest.controllers;
 
 import com.example.testmarking.adapter.persistance.security.SecurityUser;
+import com.example.testmarking.adapter.rest.dtos.request.BankShareRequest;
 import com.example.testmarking.adapter.rest.dtos.request.QuestionBankRequest;
 import com.example.testmarking.adapter.rest.dtos.request.QuestionRequest;
 import com.example.testmarking.adapter.rest.dtos.response.*;
@@ -21,8 +22,13 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Question banks and their questions. Everything here is about MY banks: the services check that the bank belongs to the
- * caller (403 otherwise). Any logged-in user may have banks, like classes.
+ * Question banks and their questions. A bank is changed, deleted and shared only by its creator (403 otherwise); a person it
+ * is shared with may read it and build an exam from it. Any logged-in user may have banks, like classes.
+ *
+ * GET    /question-banks?search=&scope=all|mine|shared   the banks I can see (scope default all)
+ * GET    /question-banks/{id}/shares                      who it is shared with (owner)
+ * POST   /question-banks/{id}/shares   {email}            share it with that user: 404 USER_NOT_FOUND when nobody has the e-mail
+ * DELETE /question-banks/{id}/shares/{userId}             take the access back (owner)
  */
 @RestController
 @RequestMapping("/api/v1/question-banks")
@@ -41,8 +47,9 @@ public class QuestionBankController {
 
     @GetMapping
     public ApiResponse<List<QuestionBankResponse>> list(@AuthenticationPrincipal SecurityUser me,
-                                                        @RequestParam(name = "search", required = false) String search) {
-        return ok(banks.list(me.getUser(), search));
+                                                        @RequestParam(name = "search", required = false) String search,
+                                                        @RequestParam(name = "scope", required = false) String scope) {
+        return ok(banks.list(me.getUser(), search, scope));
     }
 
     @PostMapping
@@ -65,6 +72,26 @@ public class QuestionBankController {
     @DeleteMapping("/{bankId}")
     public ApiResponse<MessageResponse> delete(@AuthenticationPrincipal SecurityUser me, @PathVariable("bankId") UUID bankId) {
         return ok(banks.delete(me.getUser(), bankId));
+    }
+
+    // ─── sharing ─────────────────────────────────────────────────
+
+    @GetMapping("/{bankId}/shares")
+    public ApiResponse<List<BankShareResponse>> shares(@AuthenticationPrincipal SecurityUser me, @PathVariable("bankId") UUID bankId) {
+        return ok(banks.shares(me.getUser(), bankId));
+    }
+
+    @PostMapping("/{bankId}/shares")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<BankShareResponse> share(@AuthenticationPrincipal SecurityUser me, @PathVariable("bankId") UUID bankId,
+                                                @RequestBody BankShareRequest body) {
+        return ok(banks.share(me.getUser(), bankId, body));
+    }
+
+    @DeleteMapping("/{bankId}/shares/{userId}")
+    public ApiResponse<MessageResponse> unshare(@AuthenticationPrincipal SecurityUser me, @PathVariable("bankId") UUID bankId,
+                                                @PathVariable("userId") UUID userId) {
+        return ok(banks.unshare(me.getUser(), bankId, userId));
     }
 
     // ─── questions ───────────────────────────────────────────────

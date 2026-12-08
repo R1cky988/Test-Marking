@@ -40,9 +40,6 @@ public class Examination {
     @JoinColumn(name = "class_id")
     private Class classEntity;
 
-    @Column(name = "grade_level", length = 50)
-    private String gradeLevel;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "format", nullable = false, length = 30)
     private ExamFormat format = ExamFormat.OFFLINE;
@@ -93,7 +90,7 @@ public class Examination {
 
     /**
      * ONLINE without open book: what happens when the student leaves the exam screen. FLAG = he may go on but the paper is flagged
-     * as a violation (0 points, the teacher can undo it); LOCK = the exam locks until the teacher unlocks it.
+     * as a violation (the teacher clears it or takes points off); LOCK = the exam locks until the teacher unlocks it.
      */
     @Column(name = "leave_policy", nullable = false, length = 10, columnDefinition = "varchar(10) default 'FLAG'")
     private String leavePolicy = "FLAG";

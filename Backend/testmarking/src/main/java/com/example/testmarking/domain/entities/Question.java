@@ -69,9 +69,6 @@ public class Question {
     @Builder.Default
     private QuestionDifficulty difficulty = QuestionDifficulty.MEDIUM;
 
-    @Column(length = 100)
-    private String topic;
-
     /* Ánh xạ 1-N tới bảng QuestionAnswer (Tùy chọn nếu bạn muốn load danh sách đáp án từ Java) */
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default

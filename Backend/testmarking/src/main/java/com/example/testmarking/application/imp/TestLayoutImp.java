@@ -29,9 +29,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Port of NestJS TemplatesService (create / save / read / update / delete / preview / render).
+ * Template service (create / save / read / update / delete / preview / render).
  * Works straight on the TestLayout entity: request bodies arrive as Map, the entity goes out as JSON.
- * No RabbitMQ: template create/save never used it.
  */
 @Service
 public class TestLayoutImp {
@@ -174,7 +173,7 @@ public class TestLayoutImp {
 
     // ─── Preview / render ────────────────────────────────────────
 
-    /** Bubble grid for a config, not saved. Keys match the NestJS response exactly. */
+    /** Bubble grid for a config, not saved. Keys match what the web template editor expects. */
     public List<Map<String, Object>> preview(Map<String, Object> gridConfig) {
         GridConfig grid = normalizer.normalize(gridConfig);
         List<ComputedCell> cells = calc.computeAllGrids(grid);
@@ -230,7 +229,7 @@ public class TestLayoutImp {
         return layout;
     }
 
-    /** Replaces prisma.exam.count({ where: { templateId } }): a template used by an exam is locked. */
+    /** A template that is used by an exam is locked. */
     private void assertNotUsed(TestLayout layout, String action) {
         long examCount = repository.countExamsUsing(layout.getId());
         if (examCount > 0) {

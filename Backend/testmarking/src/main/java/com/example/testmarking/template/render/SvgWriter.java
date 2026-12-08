@@ -8,7 +8,7 @@ import java.util.Locale;
 import static com.example.testmarking.template.TemplateConstants.PAGE_HEIGHT;
 import static com.example.testmarking.template.TemplateConstants.PAGE_WIDTH;
 
-/** Serialises shapes to the same SVG the NestJS service produced. */
+/** Serialises shapes to SVG. */
 public final class SvgWriter {
 
     private SvgWriter() {}

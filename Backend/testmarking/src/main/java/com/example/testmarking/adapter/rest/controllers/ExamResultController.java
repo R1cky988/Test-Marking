@@ -1,6 +1,7 @@
 package com.example.testmarking.adapter.rest.controllers;
 
 import com.example.testmarking.adapter.rest.dtos.request.ResultRequest;
+import com.example.testmarking.adapter.rest.dtos.request.PenaltyRequest;
 import com.example.testmarking.adapter.rest.dtos.request.ViolationRequest;
 import com.example.testmarking.adapter.rest.dtos.response.*;
 import com.example.testmarking.application.imp.ExamOverviewImp;
@@ -93,7 +94,8 @@ public class ExamResultController {
                                                      @RequestParam(name = "kind", required = false) String kind) {
         ExamResultImp.Image img = service.image(me.getUser(), examId, resultId, kind);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(img.contentType()))
-                .header("Cache-Control", "private, max-age=300")
+                // A retake overwrites the same paper (same URL), so the browser must ask again every time and never show the old photo.
+                .header("Cache-Control", "private, no-cache, must-revalidate")
                 .body(new InputStreamResource(img.stream()));
     }
 
@@ -154,11 +156,18 @@ public class ExamResultController {
         return ok(service.violations(me.getUser(), examId));
     }
 
-    /** { student_id, violation: true|false, reason }: 0 points while it stands, the real marks come back when cleared. */
+    /** { student_id, violation: true|false, reason }: marks or clears the violation; the score is not changed by it. */
     @PutMapping("/{examId}/violations")
     public ApiResponse<ExamParticipantResponse> setViolation(@AuthenticationPrincipal SecurityUser me, @PathVariable("examId") UUID examId,
                                                              @RequestBody ViolationRequest body) {
         return ok(service.setViolation(me.getUser(), examId, body));
+    }
+
+    /** { student_id, points }: the new score is the current score minus points (only for a student marked as a violation). */
+    @PostMapping("/{examId}/violations/penalty")
+    public ApiResponse<ExamParticipantResponse> penalize(@AuthenticationPrincipal SecurityUser me, @PathVariable("examId") UUID examId,
+                                                         @RequestBody PenaltyRequest body) {
+        return ok(service.penalize(me.getUser(), examId, body));
     }
 
     @GetMapping("/{examId}/analysis")

@@ -3,6 +3,7 @@ package com.example.testmarking.application.imp;
 import com.example.testmarking.adapter.persistance.repository.*;
 import com.example.testmarking.adapter.rest.dtos.request.ResultAnswerRequest;
 import com.example.testmarking.adapter.rest.dtos.request.ResultRequest;
+import com.example.testmarking.adapter.rest.dtos.request.PenaltyRequest;
 import com.example.testmarking.adapter.rest.dtos.request.ViolationRequest;
 import com.example.testmarking.adapter.rest.dtos.response.*;
 import com.example.testmarking.domain.entities.*;
@@ -25,7 +26,8 @@ import java.util.stream.Collectors;
  * Papers of an exam: who handed in what, the score, violations, statistics and the per-question analysis.
  *
  *  - every member of the class is a participant of the exam
- *  - a violation counts as 0 points, as if the student had chosen nothing; the real marks are kept so the teacher can undo it
+ *  - a violation does not change the marks: the paper keeps its real score and the teacher decides, either clears the violation or
+ *    takes points off (the points taken off are kept apart, so the real marks are never lost)
  *  - students see results only when they are released: the teacher published them, or the exam is ONLINE and shows the result at once
  *  - only the teacher of the exam sees the list of papers, the violations, the analysis and the images of other students
  */
@@ -358,7 +360,7 @@ public class ExamResultImp {
 
     /**
      * Marks the paper an ONLINE student handed in (clientFinishedAt = when he handed in by the phone's clock). A violation that was
-     * already recorded for him (he left the exam screen) stays: the paper is marked, but it counts 0 points until the teacher clears it.
+     * already recorded for him (he left the exam screen) stays, with the questions he left on; the paper is marked with its real score.
      */
     public ExamResult gradeOnlineAttempt(Examination e, Student student, ResultRequest req, User by, OffsetDateTime clientFinishedAt) {
         ExamResult r = score(e, student, req, SRC_ONLINE, by);
@@ -367,12 +369,13 @@ public class ExamResultImp {
     }
 
     /**
-     * The student left the exam screen of an exam where that is not allowed: a violation (0 points) is recorded at once, so it shows
-     * in the teacher's violation list even while the exam is locked, and it stays when the teacher unlocks him. If he has no paper yet
-     * a paper is made only to carry the violation (it is filled in when he hands in). The teacher can clear it in the violation tab.
+     * The student left the exam screen of an exam where that is not allowed: a violation is recorded at once, with the questions he
+     * was on (left = question -> times), so it shows in the teacher's violation list even while the exam is locked, and it stays when
+     * the teacher unlocks him. If he has no paper yet a paper is made only to carry the violation (it is filled in when he hands in).
+     * The paper keeps its real marks; the teacher clears the violation or takes points off in the violation tab.
      */
     @Transactional
-    public void recordLeaveViolation(Examination e, Student student, User by, String reason) {
+    public void recordLeaveViolation(Examination e, Student student, User by, String reason, Map<Integer, Integer> left) {
         ExamResult r = results.findLatestOf(e.getId(), student.getId()).orElse(null);
         if (r == null) {
             r = new ExamResult();
@@ -388,6 +391,7 @@ public class ExamResultImp {
         r.setViolation(true);
         r.setViolationReason(reason);
         r.setViolationAt(OffsetDateTime.now());
+        r.setLeftQuestions(OnlineExamRules.encodeLeft(OnlineExamRules.mergeLeft(OnlineExamRules.decodeLeft(r.getLeftQuestions()), left)));
         results.save(r);
     }
 
@@ -427,7 +431,7 @@ public class ExamResultImp {
 
     // ─── violations ──────────────────────────────────────────────
 
-    /** Marks (default) or clears the violation of a student: the paper then counts 0 / its real marks come back. */
+    /** Marks (default) or clears the violation of a student. The score is not touched: it stays as it is, penalty included. */
     @Transactional
     public ExamParticipantResponse setViolation(User me, UUID examId, ViolationRequest req) {
         Examination e = exams.requireTeacher(me, examId);
@@ -471,11 +475,39 @@ public class ExamResultImp {
         return participant(e, student, r, attemptOf(e, student));
     }
 
+    /**
+     * Takes points off the score of a student marked as a violation: new score = current score - points, and it is saved (the
+     * points are added to penalty_points, the real marks stay in total_score). The score can not go below 0.
+     */
+    @Transactional
+    public ExamParticipantResponse penalize(User me, UUID examId, PenaltyRequest req) {
+        Examination e = exams.requireTeacher(me, examId);
+        if (req == null || req.studentId() == null) throw TemplateException.badRequest("Thiếu dữ liệu", "student_id: is required");
+        if (req.points() == null || req.points().signum() <= 0) {
+            throw TemplateException.badRequestWithCode("INVALID_PENALTY", "Số điểm trừ phải lớn hơn 0");
+        }
+        Student student = findStudent(e, req.studentId(), null);
+        ExamResult r = results.findLatestOf(e.getId(), student.getId()).orElse(null);
+        if (r == null || NO_SUBMISSION.equals(r.getProcessingStatus()) || r.getTotalScore() == null) {
+            throw TemplateException.badRequestWithCode("RESULT_NOT_READY", "Học sinh chưa có bài làm được chấm để trừ điểm");
+        }
+        if (!Boolean.TRUE.equals(r.getViolation())) {
+            throw TemplateException.badRequestWithCode("NOT_VIOLATION", "Chỉ trừ điểm bài làm đã bị đánh dấu vi phạm");
+        }
+        BigDecimal current = score(r);
+        if (req.points().compareTo(current) > 0) {
+            throw TemplateException.badRequestWithCode("PENALTY_TOO_LARGE", "Điểm trừ lớn hơn điểm hiện tại (" + current.toPlainString() + ")");
+        }
+        r.setPenaltyPoints(penalty(r).add(req.points()).setScale(2, RoundingMode.HALF_UP));
+        r = results.save(r);
+        return participant(e, student, r, attemptOf(e, student));
+    }
+
     // ─── analysis per question (teacher) ─────────────────────────
 
     /**
      * How every question of the bank was answered, over the versions it appeared in. Versions are drawn at random, so the
-     * numbers are per QUESTION (not per paper number). Violations are left out.
+     * numbers are per QUESTION (not per paper number).
      */
     @Transactional(readOnly = true)
     public ExamAnalysisResponse analysis(User me, UUID examId) {
@@ -483,7 +515,7 @@ public class ExamResultImp {
         List<TestCode> versions = codes.findByExamination_IdOrderByCodeNumberAsc(e.getId());
         List<String> codeNumbers = versions.stream().map(TestCode::getCodeNumber).collect(Collectors.toList());
         List<ExamResult> papers = results.findLatestByExam(e.getId()).stream()
-                .filter(r -> !Boolean.TRUE.equals(r.getViolation()) && r.getTestCode() != null && !NO_SUBMISSION.equals(r.getProcessingStatus()))
+                .filter(r -> r.getTestCode() != null && !NO_SUBMISSION.equals(r.getProcessingStatus()))
                 .collect(Collectors.toList());
         if (papers.isEmpty() || versions.isEmpty()) return new ExamAnalysisResponse(0, codeNumbers, List.of());
 
@@ -649,7 +681,8 @@ public class ExamResultImp {
                 v ? r.getViolationReason() : null,
                 firstNonBlank(r.getImageMarkedRustKey(), r.getImageDewarpedRustKey(), r.getImageRawRustKey()) != null,
                 r.getSubmissionSource(), v ? "VIOLATION" : r.getProcessingStatus(), r.getCreatedAt(),
-                r.getGradedAt(), r.getSyncedAt(), r.getClientSubmittedAt());
+                r.getGradedAt(), r.getSyncedAt(), r.getClientSubmittedAt(),
+                r.getTotalScore() == null ? null : scale(r.getTotalScore()), penalty(r));
     }
 
     /**
@@ -661,8 +694,8 @@ public class ExamResultImp {
     }
 
     private ExamResultDetailResponse detail(Examination e, ExamResult r) {
-        boolean v = Boolean.TRUE.equals(r.getViolation());
         List<ResultAnswerResponse> out = new ArrayList<>();
+        Map<Integer, Integer> left = OnlineExamRules.decodeLeft(r.getLeftQuestions());
         if (r.getTestCode() != null) {
             Map<Integer, StudentAnswer> given = new HashMap<>();
             if (r.getId() != null) for (StudentAnswer sa : studentAnswers.findByExamResult_IdOrderByQuestionOrder(r.getId())) given.put(sa.getQuestionOrder(), sa);
@@ -680,25 +713,31 @@ public class ExamResultImp {
             }
             for (TestCodeQuestion tq : paper) {
                 StudentAnswer sa = given.get(tq.getQuestionOrder());
-                // a violation counts as "chose nothing"
-                String choice = v || sa == null ? null : sa.getStudentChoice();
+                String choice = sa == null ? null : sa.getStudentChoice();
                 Question q = tq.getQuestion();
                 out.add(new ResultAnswerResponse(tq.getQuestionOrder(), choice, tq.getCorrectAnswer(),
-                        !v && sa != null && Boolean.TRUE.equals(sa.getIsCorrect()),
-                        q.getContent(), optionsOf.getOrDefault(q.getId(), List.of()), q.getExplanation()));
+                        sa != null && Boolean.TRUE.equals(sa.getIsCorrect()),
+                        q.getContent(), optionsOf.getOrDefault(q.getId(), List.of()), q.getExplanation(),
+                        left.getOrDefault(tq.getQuestionOrder(), 0)));
             }
         }
         return new ExamResultDetailResponse(row(r), e.getMaxScore(), out);
     }
 
-    /** Points of a paper: 0 for a violation, null while it is not marked. */
+    /** Points of a paper: the marks minus the points the teacher took off (never below 0); null while it is not marked. */
     static BigDecimal score(ExamResult r) {
-        if (Boolean.TRUE.equals(r.getViolation())) return BigDecimal.ZERO.setScale(2);
-        return r.getTotalScore();
+        if (r.getTotalScore() == null) return null;
+        BigDecimal s = r.getTotalScore().subtract(penalty(r));
+        return (s.signum() < 0 ? BigDecimal.ZERO : s).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    /** Points the teacher took off, 0 when none. */
+    static BigDecimal penalty(ExamResult r) {
+        return (r.getPenaltyPoints() == null ? BigDecimal.ZERO : r.getPenaltyPoints()).setScale(2, RoundingMode.HALF_UP);
     }
 
     static Integer correct(ExamResult r) {
-        return Boolean.TRUE.equals(r.getViolation()) ? Integer.valueOf(0) : r.getTotalCorrect();
+        return r.getTotalCorrect();
     }
 
     private static BigDecimal scale(BigDecimal v) { return v == null ? null : v.setScale(2, RoundingMode.HALF_UP); }

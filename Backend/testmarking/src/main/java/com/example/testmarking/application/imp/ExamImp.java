@@ -361,7 +361,7 @@ public class ExamImp {
         }
 
         QuestionBank bank = null;
-        if (req.questionBankId() != null) bank = bankService.requireOwned(me, req.questionBankId());
+        if (req.questionBankId() != null) bank = bankService.requireReadable(me, req.questionBankId());
 
         // versions already exist: the bank must stay (they were drawn from it), the template must still fit
         if (e.getId() != null) {

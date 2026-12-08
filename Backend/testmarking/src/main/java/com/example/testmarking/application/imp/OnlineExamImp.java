@@ -25,7 +25,7 @@ import java.util.*;
  *     The final sync is what marks the paper; synced_at / graded_at tell the teacher when that happened.
  *
  * Closed book (allow_reference = false): the questions only go forward, each with its own time. Leaving the exam screen is
- * counted; leaving the screen is a violation (0 points); leave_policy FLAG lets the student go on, LOCK also locks the exam until the teacher unlocks it (the violation stays).
+ * counted; leaving the screen is a violation (the score is not changed; the teacher clears it or takes points off); leave_policy FLAG lets the student go on, LOCK also locks the exam until the teacher unlocks it (the violation stays).
  * Open book: free time, free order, leaving is ignored.
  */
 @Service
@@ -205,8 +205,17 @@ public class OnlineExamImp {
         if (!allowReference && clientLeft > nz(a.getLeftCount())) {
             a.setLeftCount(clientLeft);
             a.setLastLeftAt(now);
-            // leaving is a violation (0 points) whatever the policy: it shows in the teacher's violation list at once and an unlock does not clear it
-            resultService.recordLeaveViolation(e, student, me, OnlineExamRules.leaveReason(clientLeft));
+            // leaving is a violation whatever the policy (the score is not changed): it shows in the teacher's violation list at once, with
+            // the questions he left on, and an unlock does not clear it
+            Map<Integer, Integer> leftOn = new TreeMap<>();
+            if (req.leftQuestions() != null) {
+                for (AttemptSyncRequest.LeftQuestion lq : req.leftQuestions()) {
+                    if (lq != null && lq.order() != null && lq.order() >= 1 && lq.count() != null && lq.count() >= 1) {
+                        leftOn.merge(lq.order(), lq.count(), Math::max);
+                    }
+                }
+            }
+            resultService.recordLeaveViolation(e, student, me, OnlineExamRules.leaveReason(clientLeft), leftOn);
             if (OnlineExamRules.locksOnLeave(false, e.getLeavePolicy()) && ExamAttempt.IN_PROGRESS.equals(a.getStatus())) {
                 a.setStatus(ExamAttempt.LOCKED);
                 a.setLockedAt(now);

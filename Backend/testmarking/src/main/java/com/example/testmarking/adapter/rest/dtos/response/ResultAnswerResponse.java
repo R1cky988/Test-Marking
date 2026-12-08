@@ -13,6 +13,8 @@ public record ResultAnswerResponse(
         @JsonProperty("is_correct") boolean correct,
         @JsonProperty("question") String question,
         @JsonProperty("options") List<QuestionOptionResponse> options,
-        @JsonProperty("explanation") String explanation
+        @JsonProperty("explanation") String explanation,
+        /** ONLINE: how many times the student left the exam screen while on this question (0 = never) */
+        @JsonProperty("left_count") int leftCount
 ) {
 }

@@ -13,7 +13,7 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 
-/** Same error envelope as NestJS: { "error": { "code", "message", "details": [] } }. */
+/** Uniform error envelope: { "error": { "code", "message", "details": [] } }. */
 @RestControllerAdvice
 public class TemplateExceptionHandler {
 

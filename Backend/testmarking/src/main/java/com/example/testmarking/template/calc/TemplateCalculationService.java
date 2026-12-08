@@ -44,7 +44,7 @@ public class TemplateCalculationService {
     /**
      * Assigns start_question_index: zones are sorted top to bottom, then left to right, and
      * numbered cumulatively by rows starting at 1. Returns the zones in their ORIGINAL order,
-     * each with its layout.startQuestionIndex set (the NestJS version mutated in place).
+     * each with its layout.startQuestionIndex set.
      */
     public List<AnswerZone> computeStartQuestionIndices(List<AnswerZone> answerZones) {
         List<AnswerZone> sorted = new ArrayList<>(answerZones);

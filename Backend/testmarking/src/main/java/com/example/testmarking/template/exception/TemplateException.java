@@ -3,7 +3,7 @@ package com.example.testmarking.template.exception;
 import java.util.List;
 
 /**
- * Error with the same envelope as the NestJS original:
+ * Error with a uniform envelope:
  * { "error": { "code": "...", "message": "...", "details": [...] } }.
  * Mapped to an HTTP status by TemplateExceptionHandler.
  */

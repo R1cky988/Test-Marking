@@ -13,7 +13,7 @@ import java.util.UUID;
  * (a closed-book exam keeps its results hidden until the teacher publishes them); the other formats never show the result at once.
  * allow_reference is only read for ONLINE (default false): true = the student may leave the exam screen to look things up,
  * so leaving it is not a violation.
- * leave_policy is only read for ONLINE without open book (default FLAG). Leaving the screen is a violation (0 points) either way:
+ * leave_policy is only read for ONLINE without open book (default FLAG). Leaving the screen is a violation either way (the score is kept; the teacher clears it or takes points off):
  * FLAG = the student may go on, LOCK = the exam also locks until the teacher unlocks it (the violation stays).
  */
 public record ExamRequest(

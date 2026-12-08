@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Port of NestJS TemplatesController. Request bodies are plain Maps and the TestLayout entity is
+ * REST endpoints for answer-sheet templates. Request bodies are plain Maps and the TestLayout entity is
  * returned as JSON (see the Jackson annotations on the entity). Needs @EnableMethodSecurity (you have it).
  */
 @RestController

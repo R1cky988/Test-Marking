@@ -86,7 +86,7 @@ public class ExamResult {
     @Column(name = "image_marked_rust_key", length = 500)
     private String imageMarkedRustKey;
 
-    /** The student broke the exam rules: the paper counts for 0 points, as if he had chosen nothing. The teacher can undo it. */
+    /** The student broke the exam rules. The paper keeps its real marks; the teacher decides: clear the violation or take points off. */
     @Builder.Default
     @Column(name = "is_violation", nullable = false, columnDefinition = "boolean default false")
     private Boolean violation = false;
@@ -96,6 +96,14 @@ public class ExamResult {
 
     @Column(name = "violation_at")
     private OffsetDateTime violationAt;
+
+    /** Points the teacher took off for a violation (added up if he does it more than once); null = none. */
+    @Column(name = "penalty_points", precision = 5, scale = 2)
+    private BigDecimal penaltyPoints;
+
+    /** ONLINE: the questions the student was on when he left the exam screen, "3:1;7:2" = question 3 once, question 7 twice. */
+    @Column(name = "left_questions", columnDefinition = "text")
+    private String leftQuestions;
 
     /** When the system marked the paper. */
     @Column(name = "graded_at")

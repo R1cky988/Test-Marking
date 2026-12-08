@@ -63,8 +63,8 @@ logging:
 
 omr:
   template:
-    # Reject layouts that are not the 20/40/60 preset rule. false = accept any 2- or 4-zone layout (NestJS behaviour).
+    # Reject layouts that are not the 20/40/60 preset rule. false = accept any 2- or 4-zone layout.
     enforce-distribution: true
-    default-status: PUBLISHED   # NestJS saved PUBLISHED; entity default is DRAFT
-    default-type: STANDARD      # NestJS saved STANDARD; entity default is CUSTOM
+    default-status: PUBLISHED   # saved as PUBLISHED; entity default is DRAFT
+    default-type: STANDARD      # saved as STANDARD; entity default is CUSTOM
 

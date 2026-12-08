@@ -31,10 +31,6 @@ public class TestCodeQuestion {
     @Column(name = "question_order", nullable = false)
     private Integer questionOrder;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "answer_key_mapping", columnDefinition = "jsonb")
-    private String answerKeyMapping;
-
     @Column(name = "correct_answer", nullable = false, length = 10)
     private String correctAnswer;
 }

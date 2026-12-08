@@ -42,9 +42,6 @@ public class QuestionBank {
     @Column(name = "is_private", nullable = false)
     private Boolean isPrivate = true;
 
-    @Column(name = "share_link", unique = true, length = 100)
-    private String shareLink;
-
     @Column(name = "created_at")
     private LocalDate createdAt;
 
