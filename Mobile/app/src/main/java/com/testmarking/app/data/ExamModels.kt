@@ -73,7 +73,11 @@ data class AttemptSyncBody(
     @SerializedName("left_count") val leftCount: Int,
     val finished: Boolean,
     @SerializedName("client_finished_at") val clientFinishedAt: String?,
+    /** per question: how many times the student left the screen on it (the whole list every time) */
+    @SerializedName("left_questions") val leftQuestions: List<LeftQuestionDto>? = null,
 )
+
+data class LeftQuestionDto(val order: Int, val count: Int)
 
 data class ResultRowDto(
     val id: String? = null,

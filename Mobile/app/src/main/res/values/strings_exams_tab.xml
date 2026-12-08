@@ -29,7 +29,7 @@
     <string name="create_duration">Thời lượng làm bài (phút)</string>
     <string name="create_duration_online">Thời lượng làm bài (phút) *</string>
     <string name="create_reference">Cho phép tra cứu tài liệu</string>
-    <string name="create_reference_hint">Bật: thoát màn hình làm bài không bị ghi vi phạm. Tắt: thoát màn hình bị ghi vi phạm (0 điểm) và mặc định không hiện kết quả sau khi nộp.</string>
+    <string name="create_reference_hint">Bật: thoát màn hình làm bài không bị ghi vi phạm. Tắt: thoát màn hình bị ghi vi phạm (giáo viên bỏ qua hoặc trừ điểm) và mặc định không hiện kết quả sau khi nộp.</string>
     <string name="create_show_result">Hiện kết quả ngay sau khi nộp</string>
     <string name="create_leave">Khi học sinh thoát màn hình</string>
     <string name="create_leave_flag">Vẫn làm tiếp</string>

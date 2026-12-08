@@ -140,6 +140,21 @@
             android:textSize="13sp"
             android:textStyle="bold" />
 
+        <!-- Closed book: how many times the student has left the exam screen (each one is a violation) -->
+        <TextView
+            android:id="@+id/tvLeaveBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="20dp"
+            android:background="@color/danger_soft"
+            android:padding="10dp"
+            android:textColor="@color/danger"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <!-- The question and its options, with LaTeX (KaTeX from assets/latex). The page scrolls by itself. -->
         <WebView
             android:id="@+id/webQuestion"

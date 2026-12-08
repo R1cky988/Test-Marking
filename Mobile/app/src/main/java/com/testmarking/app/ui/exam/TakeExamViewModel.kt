@@ -119,15 +119,21 @@ class TakeExamViewModel(private val examId: String, private val repo: OnlineExam
 
     // ---- leaving, finishing, syncing ----
 
-    /** The student left the exam screen on his own. Open book: nothing. */
+    /**
+     * The student left the exam screen on his own. Open book: nothing. The question he was on is noted (its number on the
+     * paper), so the teacher sees where he left, not only that he did.
+     */
     fun onLeftScreen() {
         val a = taking() ?: return
         if (_state.value.allowReference) return
         val n = a.leftCount + 1
         val locked = _state.value.locks
+        val order = _state.value.questions.getOrNull(a.currentIndex)?.order
+        val left = if (order == null) a.leftQuestions else a.leftQuestions + (order to ((a.leftQuestions[order] ?: 0) + 1))
         put(
             a.copy(
                 leftCount = n,
+                leftQuestions = left,
                 status = if (locked) AttemptStatus.LOCKED else a.status,
                 lockReason = if (locked) "Thoát khỏi màn hình làm bài $n lần" else a.lockReason,
             ),

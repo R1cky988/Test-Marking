@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.testmarking.app.data.AnswerDto
 import com.testmarking.app.data.AttemptStateDto
 import com.testmarking.app.data.AttemptSyncBody
+import com.testmarking.app.data.LeftQuestionDto
 import com.testmarking.app.data.ExamApi
 import com.testmarking.app.data.ExamDetailDto
 import com.testmarking.app.data.OnlinePaperDto
@@ -86,6 +87,7 @@ class OnlineExamRepository(
         val body = AttemptSyncBody(
             answers = a.answers.entries.sortedBy { it.key }.map { AnswerDto(it.key, it.value) },
             currentIndex = a.currentIndex, leftCount = a.leftCount, finished = finished, clientFinishedAt = a.finishedAt,
+            leftQuestions = a.leftQuestions.entries.sortedBy { it.key }.map { LeftQuestionDto(it.key, it.value) },
         )
         val res = apiCall { api.sync(examId, body).requireData() }
         val data = res.getOrNull()

@@ -21,7 +21,7 @@
     <string name="grade_summary_doubtful">Câu tô nhiều ô, cần kiểm tra: %1$s.</string>
     <string name="grade_saved_title">Đã lưu bài của %1$s</string>
     <string name="grade_saved_body">Đúng %1$d/%2$d câu · %3$s điểm</string>
-    <string name="grade_saved_violation">Bài đang bị ghi vi phạm nên tính 0 điểm.</string>
+    <string name="grade_saved_violation">Bài đang bị ghi vi phạm; điểm hiển thị là điểm hiện tại, giáo viên có thể trừ điểm.</string>
     <string name="grade_saved_no_image">Điểm đã lưu nhưng chưa gắn được ảnh phiếu.</string>
     <string name="grade_next">Chấm phiếu tiếp theo</string>
     <string name="grade_no_template">Kỳ thi này chưa gắn mẫu phiếu nên chưa chấm bằng camera được.</string>

@@ -12,6 +12,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -45,6 +46,10 @@ class TakeExamFragment : Fragment() {
     private var pageReady = false
     private var pendingPayload: String? = null
     private var ticks = 0
+
+    /** how many leaves the student has already been told about (-1 = nothing drawn yet, so entering the screen is silent) */
+    private var announcedLeaves = -1
+    private var leaveDialog: AlertDialog? = null
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = confirmLeave()
@@ -96,6 +101,9 @@ class TakeExamFragment : Fragment() {
 
     override fun onDestroyView() {
         requireActivity().window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        leaveDialog?.dismiss()
+        leaveDialog = null
+        announcedLeaves = -1
         _binding?.webQuestion?.let { web ->
             web.removeJavascriptInterface("Android")
             web.destroy()
@@ -206,8 +214,12 @@ class TakeExamFragment : Fragment() {
         val qs = s.questions
         val q = qs.getOrNull(a.currentIndex) ?: return
         val multiple = q.type.equals("MULTIPLE", ignoreCase = true)
-        b.tvQuestionNo.text = getString(R.string.take_question_no, a.currentIndex + 1, qs.size) +
-            (if (!s.allowReference && a.leftCount > 0) getString(R.string.take_left_count, a.leftCount) else "")
+        b.tvQuestionNo.text = getString(R.string.take_question_no, a.currentIndex + 1, qs.size)
+        // closed book: the number of times the student left this screen stays on top of the question, and he is told when he comes back
+        val counted = !s.allowReference
+        b.tvLeaveBanner.show(counted && a.leftCount > 0)
+        if (counted && a.leftCount > 0) b.tvLeaveBanner.text = getString(R.string.take_left_banner, a.leftCount)
+        if (counted) announceLeaves(a.leftCount)
         val hint = getString(if (multiple) R.string.take_hint_multiple else R.string.take_hint_single) +
             (if (!s.allowReference) "\n" + getString(R.string.take_hint_forward_only) else "")
 
@@ -235,6 +247,25 @@ class TakeExamFragment : Fragment() {
             b.btnPrev.show(false)           // forward only
             b.btnSubmit.show(false)
         }
+    }
+
+    /**
+     * The state is only collected while the screen is started, so after the student comes back from another app this runs with the
+     * new count: tell him once. The first drawing of the screen (also after the process was killed) only remembers the count.
+     */
+    private fun announceLeaves(count: Int) {
+        if (announcedLeaves < 0) {
+            announcedLeaves = count
+            return
+        }
+        if (count <= announcedLeaves) return
+        announcedLeaves = count
+        leaveDialog?.dismiss()
+        leaveDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.take_left_dialog_title)
+            .setMessage(getString(R.string.take_left_dialog_body, count))
+            .setPositiveButton(R.string.take_left_dialog_ok, null)
+            .show()
     }
 
     // ------------------------------------------------------------------ the question page (LaTeX)

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="take_left_banner">Bạn đã thoát màn hình làm bài %1$d lần. Mỗi lần thoát đều được ghi lại và giáo viên sẽ nhìn thấy.</string>
+    <string name="take_left_dialog_title">Bạn vừa thoát khỏi màn hình làm bài</string>
+    <string name="take_left_dialog_body">Tổng số lần thoát: %1$d. Mỗi lần thoát đều bị ghi nhận là vi phạm.</string>
+    <string name="take_left_dialog_ok">Tiếp tục làm bài</string>
+</resources>

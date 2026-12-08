@@ -1,7 +1,10 @@
 package com.testmarking.app
 
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -31,8 +34,11 @@ class MainActivity : AppCompatActivity() {
     private val darkHeader = setOf(R.id.loginFragment, R.id.registerFragment, R.id.verifyEmailFragment, R.id.splashFragment)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // Both bars fully transparent. With the default style the 3-button navigation bar gets a light, almost white strip, which shows
+        // as an empty band under every screen that has no bottom bar of its own (the exam screen, for one).
+        enableEdgeToEdge(navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 

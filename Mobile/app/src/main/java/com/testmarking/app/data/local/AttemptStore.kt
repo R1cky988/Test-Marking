@@ -40,11 +40,14 @@ data class LocalAttempt(
     /** when the server received the paper, phone clock; 0 = not yet */
     val syncedAtMs: Long,
     val lastError: String?,
+    /** closed book / locked exams: question number -> how many times the student left the screen while on it */
+    val leftQuestions: Map<Int, Int> = emptyMap(),
 )
 
-class AttemptStore(context: Context) : SQLiteOpenHelper(context.applicationContext, "attempts.db", null, 1) {
+class AttemptStore(context: Context) : SQLiteOpenHelper(context.applicationContext, "attempts.db", null, 2) {
     private val gson = Gson()
     private val mapType = object : TypeToken<Map<String, String>>() {}.type
+    private val countType = object : TypeToken<Map<String, Int>>() {}.type
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -52,12 +55,14 @@ class AttemptStore(context: Context) : SQLiteOpenHelper(context.applicationConte
                 exam_id TEXT NOT NULL, user_key TEXT NOT NULL, paper TEXT NOT NULL, answers TEXT NOT NULL,
                 current_index INTEGER NOT NULL, left_count INTEGER NOT NULL, status TEXT NOT NULL,
                 deadline_ms INTEGER NOT NULL, q_deadline_ms INTEGER NOT NULL, finished_at TEXT, lock_reason TEXT,
-                result TEXT, synced_at_ms INTEGER NOT NULL DEFAULT 0, last_error TEXT,
+                result TEXT, synced_at_ms INTEGER NOT NULL DEFAULT 0, last_error TEXT, left_questions TEXT,
                 PRIMARY KEY (exam_id, user_key))""",
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) db.execSQL("ALTER TABLE attempts ADD COLUMN left_questions TEXT")
+    }
 
     @Synchronized
     fun get(examId: String, userKey: String): LocalAttempt? =
@@ -91,8 +96,15 @@ class AttemptStore(context: Context) : SQLiteOpenHelper(context.applicationConte
             put("result", a.resultJson)
             put("synced_at_ms", a.syncedAtMs)
             put("last_error", a.lastError)
+            put("left_questions", gson.toJson(a.leftQuestions.mapKeys { it.key.toString() }))
         }
         writableDatabase.insertWithOnConflict("attempts", null, v, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    private fun leftOf(c: android.database.Cursor): Map<Int, Int> {
+        val text = c.getString(c.getColumnIndexOrThrow("left_questions")) ?: return emptyMap()
+        val raw: Map<String, Int> = gson.fromJson(text, countType) ?: emptyMap()
+        return raw.mapNotNull { (k, v) -> k.toIntOrNull()?.let { it to v } }.toMap()
     }
 
     private fun read(c: android.database.Cursor): LocalAttempt {
@@ -106,6 +118,7 @@ class AttemptStore(context: Context) : SQLiteOpenHelper(context.applicationConte
             deadlineMs = l("deadline_ms"), questionDeadlineMs = l("q_deadline_ms"),
             finishedAt = s("finished_at"), lockReason = s("lock_reason"), resultJson = s("result"),
             syncedAtMs = l("synced_at_ms"), lastError = s("last_error"),
+            leftQuestions = leftOf(c),
         )
     }
 }
