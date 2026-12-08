@@ -13,7 +13,7 @@ import { getApiErrorMessage } from "@/lib/apiErrorMessage";
 import { getTemplate } from "@/features/templates/templates.api";
 import { MarkedSheetImage } from "./MarkedSheetImage";
 import { SheetPaper } from "./SheetPaper";
-import { getResult, getResultImageUrl, scoreText, setViolation, uploadResultImage, type ResultAnswer, type ResultDetail } from "../examsSpring.api";
+import { getResult, getResultImageUrl, penalizeViolation, scoreText, setViolation, uploadResultImage, type ResultAnswer, type ResultDetail } from "../examsSpring.api";
 
 function gradedAt(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -35,7 +35,16 @@ function AnswerCard({ a }: { a: ResultAnswer }) {
   return (
     <li className="space-y-3 rounded-xl border bg-card p-4">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">{t("exam.result.questionNo", "Câu {{n}}", { n: a.order })}</h4>
+        <h4 className="flex items-center gap-2 text-sm font-semibold">
+          {t("exam.result.questionNo", "Câu {{n}}", { n: a.order })}
+          {(a.left_count ?? 0) > 0 && (
+            <span
+              className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-rose-500 px-1 text-xs font-bold text-rose-600"
+              title={t("exam.violation.leftHere", "Học sinh đã thoát màn hình ở câu này ({{n}} lần)", { n: a.left_count })}
+              aria-label={t("exam.violation.leftHere", "Học sinh đã thoát màn hình ở câu này ({{n}} lần)", { n: a.left_count })}
+            >{a.left_count}</span>
+          )}
+        </h4>
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${verdict.cls}`}>{verdict.text}</span>
       </div>
       {a.question && <LatexContent text={a.question} className="text-sm" />}
@@ -136,7 +145,8 @@ export function ResultDialog({ examId, resultId, preset, open, onOpenChange, tea
       .then((u) => { if (cancelled) { URL.revokeObjectURL(u); return; } url = u; setImage(u); setImageState("idle"); })
       .catch(() => { if (!cancelled) setImageState("none"); });
     return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
-  }, [open, row?.id, row?.has_image, examId]);
+    // a retake keeps the same row id, so the time of the newest submission also decides when the photo is fetched again
+  }, [open, row?.id, row?.has_image, row?.submitted_at, row?.synced_at, examId]);
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["exam", examId] });
@@ -146,6 +156,14 @@ export function ResultDialog({ examId, resultId, preset, open, onOpenChange, tea
     onSuccess: () => { toast.success(row?.is_violation ? t("exam.violation.cleared", "Đã bỏ vi phạm") : t("exam.violation.marked", "Đã đánh dấu vi phạm")); setReason(""); refresh(); },
     onError: (e) => toast.error(getApiErrorMessage(e, t("exam.violation.failed", "Không cập nhật được vi phạm"))),
   });
+  const [penalty, setPenalty] = useState("");
+  const penalize = useMutation({
+    mutationFn: (points: number) => penalizeViolation(examId, row!.student_id, points),
+    onSuccess: () => { toast.success(t("exam.violation.penalized", "Đã trừ điểm")); setPenalty(""); refresh(); },
+    onError: (e) => toast.error(getApiErrorMessage(e, t("exam.violation.penaltyFailed", "Không trừ được điểm"))),
+  });
+  const penaltyValue = Number(penalty.replace(",", "."));
+  const penaltyValid = penalty.trim() !== "" && Number.isFinite(penaltyValue) && penaltyValue > 0;
   const upload = useMutation({
     mutationFn: (file: File) => uploadResultImage(examId, row!.id, file),
     onSuccess: () => { toast.success(t("exam.result.imageSaved", "Đã lưu ảnh bài chấm")); refresh(); },
@@ -168,6 +186,7 @@ export function ResultDialog({ examId, resultId, preset, open, onOpenChange, tea
                 ...(row.class_name ? [[t("exam.export.className", "Lớp"), row.class_name]] : []),
                 [t("exam.result.correct", "Số câu đúng"), `${row.total_correct ?? 0}/${row.total_questions ?? 0}`],
                 [t("exam.result.score", "Điểm"), `${scoreText(row.total_score)}/${scoreText(data.max_score)}`],
+                ...((row.penalty_points ?? 0) > 0 ? [[t("exam.violation.penaltyTaken", "Đã trừ"), `${scoreText(row.penalty_points ?? 0)} (${t("exam.violation.rawScore", "điểm gốc")} ${scoreText(row.raw_score ?? null)})`]] : []),
                 [t("exam.result.status", "Trạng thái"), row.is_violation ? t("exam.violation.label", "Vi phạm") : t("exam.result.ok", "Hợp lệ")],
                 [t("exam.result.gradedAt", "Ngày giờ chấm"), gradedAt(row.graded_at ?? row.submitted_at)],
                 ...(row.synced_at ? [
@@ -182,7 +201,7 @@ export function ResultDialog({ examId, resultId, preset, open, onOpenChange, tea
             {row.is_violation && (
               <p role="status" className="flex items-start gap-2 rounded-xl border border-rose-300/50 bg-rose-50 p-3 text-sm text-rose-900 dark:bg-rose-500/10 dark:text-rose-200">
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{t("exam.violation.note", "Vi phạm: bài tính 0 điểm, coi như không chọn đáp án nào.")}{row.violation_reason ? ` ${row.violation_reason}` : ""}</span>
+                <span>{t("exam.violation.note", "Vi phạm: học sinh đã thoát màn hình khi làm bài. Điểm hiện tại được giữ nguyên, giáo viên có thể bỏ vi phạm hoặc trừ điểm.")}{row.violation_reason ? ` ${row.violation_reason}` : ""}</span>
               </p>
             )}
 
@@ -231,9 +250,27 @@ export function ResultDialog({ examId, resultId, preset, open, onOpenChange, tea
               <section className="space-y-2 rounded-xl border p-3">
                 <h3 className="text-sm font-semibold">{t("exam.violation.label", "Vi phạm")}</h3>
                 {!row.is_violation && <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} placeholder={t("exam.violation.reason", "Lý do (không bắt buộc)")} aria-label={t("exam.violation.reason", "Lý do (không bắt buộc)")} />}
-                <Button type="button" variant={row.is_violation ? "outline" : "destructive"} size="sm" className="gap-2" disabled={toggleViolation.isPending} onClick={() => toggleViolation.mutate()}>
-                  {row.is_violation ? <><ShieldCheck className="h-4 w-4" />{t("exam.violation.clear", "Bỏ vi phạm")}</> : <><ShieldAlert className="h-4 w-4" />{t("exam.violation.mark", "Đánh dấu vi phạm (0 điểm)")}</>}
-                </Button>
+                {row.is_violation ? (
+                  <div className="space-y-3">
+                    <p className="text-xs text-muted-foreground">{t("exam.violation.choose", "Chọn một cách xử lý. Điểm hiện tại: {{s}}/{{m}}", { s: scoreText(row.total_score), m: scoreText(data.max_score) })}</p>
+                    <div className="flex flex-wrap items-end gap-3">
+                      <Button type="button" variant="outline" size="sm" className="gap-2" disabled={toggleViolation.isPending} onClick={() => toggleViolation.mutate()}>
+                        <ShieldCheck className="h-4 w-4" />{t("exam.violation.clearKeep", "Bỏ vi phạm (giữ nguyên điểm)")}
+                      </Button>
+                      <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (penaltyValid) penalize.mutate(penaltyValue); }}>
+                        <Input type="number" inputMode="decimal" min={0} step="0.25" value={penalty} onChange={(e) => setPenalty(e.target.value)} className="w-28"
+                          placeholder={t("exam.violation.points", "Số điểm trừ")} aria-label={t("exam.violation.points", "Số điểm trừ")} />
+                        <Button type="submit" variant="destructive" size="sm" className="gap-2" disabled={!penaltyValid || penalize.isPending}>
+                          <ShieldAlert className="h-4 w-4" />{t("exam.violation.deduct", "Trừ điểm")}
+                        </Button>
+                      </form>
+                    </div>
+                  </div>
+                ) : (
+                  <Button type="button" variant="destructive" size="sm" className="gap-2" disabled={toggleViolation.isPending} onClick={() => toggleViolation.mutate()}>
+                    <ShieldAlert className="h-4 w-4" />{t("exam.violation.mark", "Đánh dấu vi phạm")}
+                  </Button>
+                )}
               </section>
             )}
           </div>

@@ -40,7 +40,7 @@ export function StudentExamView({ exam }: { exam: Exam }) {
           ) : detail.result.is_violation ? (
             <p role="status" className="flex items-start gap-2 text-sm font-medium text-destructive">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{t("exam.student.violation", "Bài của bạn bị ghi vi phạm{{reason}}, tính 0 điểm.", { reason: detail.result.violation_reason ? ` (${detail.result.violation_reason})` : "" })}</span>
+              <span>{t("exam.student.violation", "Bài của bạn bị ghi vi phạm{{reason}}. Giáo viên sẽ xem xét và có thể trừ điểm.", { reason: detail.result.violation_reason ? ` (${detail.result.violation_reason})` : "" })}</span>
             </p>
           ) : (
             <div className="flex flex-wrap items-center gap-6">

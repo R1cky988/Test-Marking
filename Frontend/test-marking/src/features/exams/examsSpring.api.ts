@@ -281,6 +281,10 @@ export interface ResultRow {
   synced_at?: string | null;
   /** ONLINE: when the student handed in on his phone */
   client_submitted_at?: string | null;
+  /** score before the teacher's deductions (null while ungraded) */
+  raw_score?: number | null;
+  /** points the teacher took off a violation paper (0 when none) */
+  penalty_points?: number | null;
 }
 
 export interface ResultOption { label: string; content: string; is_correct: boolean }
@@ -293,6 +297,8 @@ export interface ResultAnswer {
   question?: string | null;
   options?: ResultOption[];
   explanation?: string | null;
+  /** ONLINE: how many times the student left the screen while on this question */
+  left_count?: number;
 }
 export interface ResultDetail { result: ResultRow; max_score: number; answers: ResultAnswer[] }
 export interface MyResult { released: boolean; submitted: boolean; detail?: ResultDetail }
@@ -333,6 +339,9 @@ export const getAnalysis = async (id: string) => (await axiosClient.get<ApiSingl
 export const recordResult = async (id: string, payload: RecordResultPayload) => (await axiosClient.post<ApiSingleResponse<ResultDetail>>(`/exams/${id}/results`, payload)).data.data;
 export const setViolation = async (id: string, studentId: string, violation: boolean, reason?: string) =>
   (await axiosClient.put<ApiSingleResponse<Participant>>(`/exams/${id}/violations`, { student_id: studentId, violation, reason })).data.data;
+/** Takes points off a violation paper: new score = current score - points (saved on the server). */
+export const penalizeViolation = async (id: string, studentId: string, points: number) =>
+  (await axiosClient.post<ApiSingleResponse<ResultDetail>>(`/exams/${id}/violations/penalty`, { student_id: studentId, points })).data.data;
 export const setResultsPublished = async (id: string, publish: boolean) =>
   (await axiosClient.post<ApiSingleResponse<Exam>>(`/exams/${id}/results/${publish ? "publish" : "unpublish"}`)).data.data;
 

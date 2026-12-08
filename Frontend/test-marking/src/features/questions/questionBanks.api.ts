@@ -40,9 +40,23 @@ export interface QuestionBankItemInput {
   difficulty: QuestionDifficulty;
 }
 
+export type BankAccess = "OWNER" | "SHARED";
+/** Which banks the list shows: created by me and shared with me / only mine / only shared with me. */
+export type BankScope = "all" | "mine" | "shared";
+
+export interface BankPerson { id: string; name: string; avatar_url: string | null }
+
 export interface QuestionBankInfo extends QuestionBank {
   subject: string | null;
+  /** OWNER: I created it (may edit, delete, share). SHARED: somebody shared it with me (read only, usable in an exam). */
+  access: BankAccess;
+  owner: BankPerson | null;
+  /** how many people it is shared with (the owner only; 0 otherwise) */
+  shared_count: number;
 }
+
+/** A person a bank is shared with. */
+export interface BankShare { user_id: string; name: string; email: string; avatar_url: string | null; shared_at: string | null }
 
 interface RawQuestionBank {
   id: string;
@@ -53,6 +67,9 @@ interface RawQuestionBank {
   difficulty_counts?: { easy: number; medium: number; hard: number };
   created_at?: string | null;
   updated_at?: string | null;
+  access?: BankAccess;
+  owner?: { id: string; name: string; avatar_url?: string | null } | null;
+  shared_count?: number;
 }
 
 function normalizeBank(raw: RawQuestionBank): QuestionBankInfo {
@@ -66,14 +83,20 @@ function normalizeBank(raw: RawQuestionBank): QuestionBankInfo {
     difficulty_counts: raw.difficulty_counts ?? { easy: 0, medium: 0, hard: 0 },
     created_at: raw.created_at ?? null,
     updated_at: raw.updated_at ?? null,
+    access: raw.access ?? "OWNER",
+    owner: raw.owner ? { id: raw.owner.id, name: raw.owner.name, avatar_url: raw.owner.avatar_url ?? null } : null,
+    shared_count: raw.shared_count ?? 0,
   };
 }
 
 // ── banks ──
 
-export async function getQuestionBanks(search?: string): Promise<QuestionBankInfo[]> {
+export async function getQuestionBanks(search?: string, scope: BankScope = "all"): Promise<QuestionBankInfo[]> {
+  const params: Record<string, string> = {};
+  if (search?.trim()) params.search = search.trim();
+  if (scope !== "all") params.scope = scope;
   const { data } = await axiosClient.get<ApiSingleResponse<RawQuestionBank[]>>("/question-banks", {
-    params: search?.trim() ? { search: search.trim() } : undefined,
+    params: Object.keys(params).length ? params : undefined,
   });
   return data.data.map(normalizeBank);
 }
@@ -101,6 +124,23 @@ export async function updateQuestionBank(bankId: string, payload: QuestionBankPa
 
 export async function deleteQuestionBank(bankId: string): Promise<void> {
   await axiosClient.delete(`/question-banks/${bankId}`);
+}
+
+// ── sharing (the owner only) ──
+
+export async function getBankShares(bankId: string): Promise<BankShare[]> {
+  const { data } = await axiosClient.get<ApiSingleResponse<BankShare[]>>(`/question-banks/${bankId}/shares`);
+  return data.data;
+}
+
+/** Shares the bank with the user who has this e-mail (404 USER_NOT_FOUND when nobody does). */
+export async function shareQuestionBank(bankId: string, email: string): Promise<BankShare> {
+  const { data } = await axiosClient.post<ApiSingleResponse<BankShare>>(`/question-banks/${bankId}/shares`, { email: email.trim() });
+  return data.data;
+}
+
+export async function unshareQuestionBank(bankId: string, userId: string): Promise<void> {
+  await axiosClient.delete(`/question-banks/${bankId}/shares/${userId}`);
 }
 
 // ── questions ──

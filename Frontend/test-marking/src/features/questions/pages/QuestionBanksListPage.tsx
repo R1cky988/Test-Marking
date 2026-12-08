@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Library, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { BookOpen, Library, Pencil, Plus, Search, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -13,9 +13,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getApiErrorMessage } from "@/lib/apiErrorMessage";
 import { BankFormDialog } from "../components/BankFormDialog";
 import { DifficultyBar } from "../components/DifficultyBar";
+import { Segmented } from "../components/Segmented";
+import { ShareBankDialog } from "../components/ShareBankDialog";
 import {
   createQuestionBank, deleteQuestionBank, getQuestionBanks, updateQuestionBank,
-  type QuestionBankInfo, type QuestionBankPayload,
+  type BankScope, type QuestionBankInfo, type QuestionBankPayload,
 } from "../questionBanks.api";
 
 export function QuestionBanksListPage() {
@@ -26,8 +28,10 @@ export function QuestionBanksListPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<QuestionBankInfo | null>(null);
   const [deleting, setDeleting] = useState<QuestionBankInfo | null>(null);
+  const [sharing, setSharing] = useState<QuestionBankInfo | null>(null);
+  const [scope, setScope] = useState<BankScope>("all");
 
-  const banks = useQuery({ queryKey: ["question-banks", search.trim()], queryFn: () => getQuestionBanks(search), placeholderData: (prev) => prev });
+  const banks = useQuery({ queryKey: ["question-banks", search.trim(), scope], queryFn: () => getQuestionBanks(search, scope), placeholderData: (prev) => prev });
   const refresh = () => qc.invalidateQueries({ queryKey: ["question-banks"] });
 
   const save = useMutation({
@@ -62,6 +66,17 @@ export function QuestionBanksListPage() {
         </Button>
       </div>
 
+      <Segmented<BankScope>
+        value={scope}
+        onChange={setScope}
+        label={t("qb.scope.label", "Lọc theo nguồn")}
+        options={[
+          { value: "all", label: t("qb.scope.all", "Tất cả") },
+          { value: "mine", label: t("qb.scope.mine", "Tôi tạo") },
+          { value: "shared", label: t("qb.scope.shared", "Được chia sẻ") },
+        ]}
+      />
+
       <div className="relative max-w-md">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("qb.bank.search", "Tìm theo tên hoặc môn học")} aria-label={t("qb.bank.search", "Tìm theo tên hoặc môn học")} className="rounded-full pl-9" />
@@ -77,8 +92,8 @@ export function QuestionBanksListPage() {
       ) : list.length === 0 ? (
         <EmptyState
           icon={<Library />}
-          title={search.trim() ? t("qb.bank.noMatch", "Không có ngân hàng nào khớp") : t("qb.bank.empty", "Bạn chưa có ngân hàng câu hỏi nào")}
-          hint={search.trim() ? undefined : t("qb.bank.emptyHint", "Tạo ngân hàng đầu tiên rồi thêm câu hỏi vào đó.")}
+          title={search.trim() ? t("qb.bank.noMatch", "Không có ngân hàng nào khớp") : scope === "shared" ? t("qb.bank.emptyShared", "Chưa có ngân hàng nào được chia sẻ cho bạn") : t("qb.bank.empty", "Bạn chưa có ngân hàng câu hỏi nào")}
+          hint={search.trim() || scope === "shared" ? undefined : t("qb.bank.emptyHint", "Tạo ngân hàng đầu tiên rồi thêm câu hỏi vào đó.")}
         />
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -93,6 +108,7 @@ export function QuestionBanksListPage() {
                       <Link to={`/teacher/question-banks/${bank.id}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{bank.name}</Link>
                     </h2>
                     {bank.description && <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">{bank.description}</p>}
+                    {bank.access === "SHARED" && bank.owner && <p className="mt-1 truncate text-xs text-muted-foreground">{t("qb.share.by", "Chia sẻ bởi {{name}}", { name: bank.owner.name })}</p>}
                   </div>
                   <div className="text-right">
                     <p className="text-2xl font-semibold tabular-nums leading-none">{bank.items_count}</p>
@@ -103,14 +119,17 @@ export function QuestionBanksListPage() {
                   <DifficultyBar easy={bank.difficulty_counts.easy} medium={bank.difficulty_counts.medium} hard={bank.difficulty_counts.hard} />
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>{bank.updated_at || bank.created_at ? t("qb.bank.updatedAt", "Cập nhật {{date}}", { date: fmt(bank.updated_at ?? bank.created_at) }) : ""}</span>
-                    <span className="relative z-10 flex gap-1">
+                    {bank.access === "OWNER" && <span className="relative z-10 flex gap-1">
+                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSharing(bank)} aria-label={t("qb.share.button", "Chia sẻ ngân hàng {{name}}", { name: bank.name })} title={bank.shared_count > 0 ? t("qb.share.count", "Đã chia sẻ cho {{n}} người", { n: bank.shared_count }) : t("qb.share.label", "Chia sẻ")}>
+                        <Share2 className="h-4 w-4" />
+                      </Button>
                       <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setEditing(bank); setDialogOpen(true); }} aria-label={t("qb.bank.edit", "Sửa ngân hàng {{name}}", { name: bank.name })}>
                         <Pencil className="h-4 w-4" />
                       </Button>
                       <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => setDeleting(bank)} aria-label={t("qb.bank.delete", "Xóa ngân hàng {{name}}", { name: bank.name })}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
-                    </span>
+                    </span>}
                   </div>
                 </div>
               </div>
@@ -119,6 +138,7 @@ export function QuestionBanksListPage() {
         </ul>
       )}
 
+      <ShareBankDialog bank={sharing} onOpenChange={(o) => { if (!o) setSharing(null); }} />
       <BankFormDialog open={dialogOpen} onOpenChange={setDialogOpen} bank={editing} saving={save.isPending} onSave={(p) => save.mutate(p)} />
 
       <AlertDialog open={Boolean(deleting)} onOpenChange={(o) => !o && setDeleting(null)}>

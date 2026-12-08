@@ -8,11 +8,13 @@ import { LatexContent } from "@/components/latex/LatexContent";
 import type { QuestionBankItem } from "../questionBanks.api";
 import { DifficultyBadge, TypeBadge } from "./questionMeta";
 
-export function QuestionCard({ item, number, onEdit, onDelete }: {
+export function QuestionCard({ item, number, onEdit, onDelete, readOnly = false }: {
   item: QuestionBankItem;
   number: number;
   onEdit: () => void;
   onDelete: () => void;
+  /** a bank shared with me: no edit / delete buttons */
+  readOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const [showSolution, setShowSolution] = useState(false);
@@ -24,14 +26,14 @@ export function QuestionCard({ item, number, onEdit, onDelete }: {
         <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-muted px-2 text-xs font-semibold tabular-nums text-muted-foreground">{number}</span>
         <TypeBadge type={item.question_type} />
         <DifficultyBadge difficulty={item.difficulty} />
-        <div className="ml-auto flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+        {!readOnly && <div className="ml-auto flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
           <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={onEdit} aria-label={t("qb.question.edit", "Sửa câu hỏi")}>
             <Pencil className="h-4 w-4" />
           </Button>
           <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={onDelete} aria-label={t("qb.question.delete", "Xóa câu hỏi")}>
             <Trash2 className="h-4 w-4" />
           </Button>
-        </div>
+        </div>}
       </header>
 
       <LatexContent text={item.content} className="mt-3 text-[15px] font-medium text-foreground" />

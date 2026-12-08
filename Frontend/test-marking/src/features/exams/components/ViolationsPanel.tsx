@@ -40,7 +40,7 @@ export function ViolationsPanel({ examId, onOpen }: { examId: string; onOpen: (r
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{t("exam.violation.rule", "Học sinh vi phạm bị 0 điểm, coi như không chọn đáp án nào.")}</p>
+        <p className="text-sm text-muted-foreground">{t("exam.violation.rule", "Học sinh vi phạm vẫn giữ điểm đang chấm; giáo viên bỏ vi phạm (giữ nguyên điểm) hoặc nhập số điểm cần trừ.")}</p>
         <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => setAdding(true)}><ShieldAlert className="h-4 w-4" />{t("exam.violation.add", "Đánh dấu vi phạm")}</Button>
       </div>
       {list.isLoading ? <Skeleton className="h-40 rounded-2xl" /> : rows.length === 0 ? (
@@ -60,7 +60,7 @@ export function ViolationsPanel({ examId, onOpen }: { examId: string; onOpen: (r
       )}
       <Dialog open={adding} onOpenChange={setAdding}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{t("exam.violation.add", "Đánh dấu vi phạm")}</DialogTitle><DialogDescription>{t("exam.violation.rule", "Học sinh vi phạm bị 0 điểm, coi như không chọn đáp án nào.")}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{t("exam.violation.add", "Đánh dấu vi phạm")}</DialogTitle><DialogDescription>{t("exam.violation.rule", "Học sinh vi phạm vẫn giữ điểm đang chấm; giáo viên bỏ vi phạm (giữ nguyên điểm) hoặc nhập số điểm cần trừ.")}</DialogDescription></DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label>{t("exam.record.student", "Học sinh")}</Label>
@@ -73,7 +73,7 @@ export function ViolationsPanel({ examId, onOpen }: { examId: string; onOpen: (r
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setAdding(false)}>{t("common.cancel", "Hủy")}</Button>
-            <Button type="button" variant="destructive" disabled={!student || mark.isPending} onClick={() => mark.mutate()}>{t("exam.violation.mark", "Đánh dấu vi phạm (0 điểm)")}</Button>
+            <Button type="button" variant="destructive" disabled={!student || mark.isPending} onClick={() => mark.mutate()}>{t("exam.violation.mark", "Đánh dấu vi phạm")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

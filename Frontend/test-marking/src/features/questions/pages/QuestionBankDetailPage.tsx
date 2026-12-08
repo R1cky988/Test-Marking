@@ -96,6 +96,7 @@ export function QuestionBankDetailPage() {
   });
 
   const b = bank.data;
+  const readOnly = b?.access === "SHARED";
   const list = items.data?.data ?? [];
   const total = items.data?.meta.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -134,12 +135,16 @@ export function QuestionBankDetailPage() {
               </div>
             )}
           </div>
+          {readOnly ? (
+            <p className="text-sm text-muted-foreground lg:text-right">{t("qb.share.readOnly", "Ngân hàng được chia sẻ bởi {{name}}: chỉ xem và dùng để tạo kỳ thi.", { name: b?.owner?.name ?? "" })}</p>
+          ) : (
           <div className="flex flex-wrap gap-2 lg:justify-end">
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setBankDialogOpen(true)} disabled={!b}><Pencil className="h-4 w-4" />{t("qb.bank.editShort", "Sửa thông tin")}</Button>
             <Button variant="outline" size="sm" className="gap-1.5 text-destructive hover:text-destructive" onClick={() => setDeleteBankOpen(true)} disabled={!b}><Trash2 className="h-4 w-4" />{t("qb.delete", "Xóa")}</Button>
             <Button variant="outline" className="gap-2" onClick={() => setImportOpen(true)}><Upload className="h-4 w-4" />{t("qb.import.button", "Nhập từ Excel")}</Button>
             <Button className="gap-2" onClick={() => { setEditingItem(null); setEditorOpen(true); }}><Plus className="h-4 w-4" />{t("qb.question.add", "Thêm câu hỏi")}</Button>
           </div>
+          )}
         </div>
       </section>
 
@@ -201,6 +206,7 @@ export function QuestionBankDetailPage() {
                 number={total - ((page - 1) * PAGE_SIZE + i)}
                 onEdit={() => { setEditingItem(item); setEditorOpen(true); }}
                 onDelete={() => setDeletingItem(item)}
+                readOnly={readOnly}
               />
             ))}
           </div>
