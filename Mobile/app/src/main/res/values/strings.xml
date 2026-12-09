@@ -12,6 +12,8 @@
     <string name="session_expired">Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.</string>
 
     <!-- server address -->
+    <string name="server_current">Máy chủ: %1$s</string>
+    <string name="server_change">Đổi địa chỉ máy chủ</string>
     <string name="server_title">Địa chỉ máy chủ</string>
     <string name="server_hint">http://192.168.1.10:8080</string>
     <string name="server_reset">Mặc định</string>
