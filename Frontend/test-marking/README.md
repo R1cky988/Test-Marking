@@ -30,7 +30,6 @@ Nội dung local thường dùng:
 ```env
 VITE_APP_NAME=OMR Admin
 VITE_API_BASE_URL=http://localhost:8080/api/v1
-VITE_GOOGLE_CLIENT_ID=your_google_client_id_here
 ```
 
 Nếu backend chạy bằng IP Wi-Fi để app mobile truy cập, frontend web vẫn có thể dùng:
